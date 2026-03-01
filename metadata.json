@@ -1,0 +1,5 @@
+{
+  "name": "FounderLens",
+  "description": "AI-powered startup idea stress tester using Gemini API.",
+  "requestFramePermissions": []
+}

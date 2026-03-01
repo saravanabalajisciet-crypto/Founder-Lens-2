@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FounderLens – AI Idea Stress Tester</title>
+    <style>
+        /* CSS Variables for Light/Dark Mode */
+        :root {
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --radius: 12px;
+            --input-bg: #ffffff;
+        }
+
+        /* Dark Mode Overrides */
+        body.dark {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --primary: #3b82f6;
+            --primary-hover: #60a5fa;
+            --border: #334155;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.5);
+            --input-bg: #1e1e1e;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; transition: background-color 0.3s, color 0.3s, border-color 0.3s; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 2rem 1rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        /* Header & Toggle */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.025em; }
+        .subtitle { font-size: 0.9rem; color: var(--text-muted); }
+
+        .theme-toggle {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .theme-toggle:hover { background-color: var(--border); }
+
+        /* Inputs */
+        .input-group { margin-bottom: 1.5rem; }
+        label { display: block; font-weight: 600; margin-bottom: 0.5rem; font-size: 0.95rem; }
+        
+        textarea, select, input[type="password"] {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            background-color: var(--input-bg);
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        textarea { height: 120px; resize: vertical; }
+        textarea:focus, select:focus, input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2); }
+
+        /* Button */
+        .btn-primary {
+            width: 100%;
+            padding: 1rem;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+        .btn-primary:hover { background-color: var(--primary-hover); }
+        .btn-primary:disabled { opacity: 0.7; cursor: not-allowed; }
+
+        /* Output */
+        .output-card {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background-color: var(--bg-color); /* Slightly different from card-bg */
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            white-space: pre-wrap;
+            display: none;
+        }
+        .output-card.visible { display: block; animation: fadeIn 0.5s; }
+
+        /* Loading */
+        .loading { display: none; text-align: center; margin-top: 1.5rem; color: var(--text-muted); }
+        .spinner {
+            display: inline-block; width: 20px; height: 20px;
+            border: 2px solid var(--text-muted);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px; vertical-align: middle;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Error */
+        .error {
+            color: #ef4444;
+            background: #fef2f2;
+            border: 1px solid #fee2e2;
+            padding: 1rem;
+            border-radius: var(--radius);
+            margin-top: 1rem;
+            display: none;
+        }
+        body.dark .error { background: #450a0a; border-color: #7f1d1d; color: #fca5a5; }
+
+        /* API Key Input (Hidden by default) */
+        #apiKeyContainer { margin-bottom: 1rem; display: none; }
+
+        /* Chat Section */
+        .chat-section {
+            margin-top: 2rem;
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        .chat-section.visible { display: block; }
+        
+        .chat-divider {
+            height: 1px;
+            background: var(--border);
+            margin: 2rem 0;
+        }
+
+        .chat-history {
+            margin-top: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .chat-message {
+            padding: 1rem;
+            border-radius: var(--radius);
+            max-width: 90%;
+            line-height: 1.5;
+            font-size: 0.95rem;
+        }
+
+        .chat-message.user {
+            align-self: flex-end;
+            background-color: var(--primary);
+            color: white;
+            border-bottom-right-radius: 2px;
+        }
+
+        .chat-message.ai {
+            align-self: flex-start;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            border-bottom-left-radius: 2px;
+            white-space: pre-wrap;
+        }
+        
+        .chat-message.error {
+            align-self: center;
+            background-color: #fee2e2;
+            color: #ef4444;
+            font-size: 0.85rem;
+        }
+        
+        body.dark .chat-message.error {
+            background-color: #450a0a;
+            color: #fca5a5;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div>
+            <h1>FounderLens</h1>
+            <p class="subtitle">AI Idea Stress Tester</p>
+        </div>
+        <button id="themeToggle" class="theme-toggle">🌙 Toggle Dark Mode</button>
+    </header>
+
+    <div class="input-group">
+        <label for="ideaInput">Startup Idea</label>
+        <textarea id="ideaInput" placeholder="e.g. A subscription service for renting high-end camping gear..."></textarea>
+    </div>
+
+    <div class="input-group">
+        <label for="languageSelect">Response Language</label>
+        <select id="languageSelect">
+            <option value="Auto">Auto (Detect)</option>
+            <option value="English">English</option>
+            <option value="Tamil">Tamil</option>
+            <option value="Hindi">Hindi</option>
+        </select>
+    </div>
+
+    <div id="apiKeyContainer">
+        <label for="apiKeyInput">Gemini API Key</label>
+        <input type="password" id="apiKeyInput" placeholder="Paste your API Key here">
+    </div>
+
+    <button id="analyzeBtn" class="btn-primary">Analyze Idea</button>
+
+    <div id="loading" class="loading">
+        <span class="spinner"></span> Analyzing your idea...
+    </div>
+
+    <div id="errorMsg" class="error"></div>
+
+    <div id="output" class="output-card"></div>
+
+    <!-- Chat Section (Hidden until analysis is done) -->
+    <div id="chatSection" class="chat-section">
+        <div class="chat-divider"></div>
+        <h3>💬 Ask a Follow-up Question</h3>
+        <div id="chatHistory" class="chat-history"></div>
+        
+        <div class="input-group" style="margin-top: 1rem;">
+            <textarea id="chatInput" placeholder="e.g., How do I find my first 100 users?" style="height: 80px;"></textarea>
+            <button id="chatBtn" class="btn-primary" style="margin-top: 0.5rem;">Ask Mentor</button>
+        </div>
+        <div id="chatLoading" class="loading">
+            <span class="spinner"></span> Thinking...
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    // Configuration
+    const ENV_API_KEY = process.env.GEMINI_API_KEY;
+    const STORAGE_KEY = 'gemini_api_key';
+    // Use the latest preview model to ensure availability
+    const MODEL_NAME = 'gemini-3-flash-preview'; 
+
+    // DOM Elements
+    const themeToggle = document.getElementById('themeToggle');
+    const ideaInput = document.getElementById('ideaInput');
+    const languageSelect = document.getElementById('languageSelect');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const apiKeyContainer = document.getElementById('apiKeyContainer');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const loading = document.getElementById('loading');
+    const output = document.getElementById('output');
+    const errorMsg = document.getElementById('errorMsg');
+    
+    // Chat Elements
+    const chatSection = document.getElementById('chatSection');
+    const chatInput = document.getElementById('chatInput');
+    const chatBtn = document.getElementById('chatBtn');
+    const chatHistory = document.getElementById('chatHistory');
+    const chatLoading = document.getElementById('chatLoading');
+
+    // State
+    let isDarkMode = false;
+    let currentIdea = "";
+    let currentLanguage = "Auto";
+
+    // Initialization
+    function init() {
+        // Theme
+        if (localStorage.getItem('theme') === 'dark') {
+            toggleTheme();
+        }
+
+        // API Key Handling
+        const storedKey = localStorage.getItem(STORAGE_KEY);
+        if (!ENV_API_KEY && !storedKey) {
+            apiKeyContainer.style.display = 'block';
+        } else if (storedKey && !ENV_API_KEY) {
+            apiKeyInput.value = storedKey;
+        }
+    }
+
+    // Theme Toggle
+    themeToggle.addEventListener('click', toggleTheme);
+    function toggleTheme() {
+        isDarkMode = !isDarkMode;
+        document.body.classList.toggle('dark', isDarkMode);
+        localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
+    }
+
+    // Analyze Action
+    analyzeBtn.addEventListener('click', async () => {
+        const idea = ideaInput.value.trim();
+        const language = languageSelect.value;
+        let apiKey = ENV_API_KEY || apiKeyInput.value.trim();
+
+        // Basic Validation
+        if (!idea) {
+            showError("Please enter a startup idea first.");
+            return;
+        }
+        if (!apiKey) {
+            showError("API Key is required. Please enter it above.");
+            apiKeyContainer.style.display = 'block';
+            return;
+        }
+
+        // Save manual key if valid-ish
+        if (!ENV_API_KEY && apiKey.length > 20) {
+            localStorage.setItem(STORAGE_KEY, apiKey);
+        }
+
+        // Update State
+        currentIdea = idea;
+        currentLanguage = language;
+
+        // Reset UI
+        showError(null);
+        output.classList.remove('visible');
+        chatSection.classList.remove('visible');
+        chatHistory.innerHTML = ''; // Clear previous chat
+        loading.style.display = 'block';
+        analyzeBtn.disabled = true;
+
+        try {
+            const result = await callGeminiAnalysis(idea, language, apiKey);
+            renderOutput(result);
+            chatSection.classList.add('visible');
+        } catch (err) {
+            handleError(err);
+        } finally {
+            loading.style.display = 'none';
+            analyzeBtn.disabled = false;
+        }
+    });
+
+    // Chat Action
+    chatBtn.addEventListener('click', async () => {
+        const question = chatInput.value.trim();
+        let apiKey = ENV_API_KEY || apiKeyInput.value.trim();
+
+        if (!question) return;
+
+        // Add User Message
+        appendChatMessage('user', question);
+        chatInput.value = '';
+        chatBtn.disabled = true;
+        chatLoading.style.display = 'block';
+
+        try {
+            const answer = await callGeminiChat(currentIdea, question, currentLanguage, apiKey);
+            appendChatMessage('ai', answer);
+        } catch (err) {
+            appendChatMessage('error', "Failed to get answer. Please try again.");
+            console.error(err);
+        } finally {
+            chatLoading.style.display = 'none';
+            chatBtn.disabled = false;
+        }
+    });
+
+    async function callGeminiAnalysis(idea, language, apiKey) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${apiKey}`;
+        
+        const prompt = `
+You are a friendly and practical startup mentor.
+
+Your task is to analyze a startup idea clearly and simply.
+
+Startup Idea:
+"${idea}"
+
+Response Language:
+"${language}"
+
+Instructions:
+
+- If Response Language is "Auto", detect the language of the idea and reply in the same language.
+- If a specific language is provided, respond fully in that language.
+- **IMPORTANT: Translate all section headings (like "Quick Insight", "Possible Problems") into the Response Language.**
+- Use simple words.
+- Keep sentences short.
+- Avoid corporate jargon.
+- Sound helpful and supportive.
+- Keep total response under 250 words.
+
+Respond in this exact structure (translate headings to the target language):
+
+💡 [Quick Insight]
+- 2 simple lines summarizing whether the idea looks promising or risky.
+
+1. [What This Idea Depends On]
+- 3 simple assumptions.
+
+2. [Possible Problems]
+- 3 realistic problems.
+- Each in 1 short sentence.
+
+3. [Will This Work in Real Life?]
+- 3–4 simple lines giving practical opinion.
+
+4. [How to Make It Better]
+- 3 clear and simple improvement ideas.
+
+5. [Overall Risk Level]
+- State one: 🟢 [Low] / 🟡 [Medium] / 🔴 [High] (Use the emoji and translate the term)
+- 2 simple lines explaining why.
+
+6. [AI Confidence Score]
+- Provide a percentage between 0% and 100%.
+- Base this score on clarity, feasibility, competition level, and execution difficulty.
+- Add 1 short line explaining why this score was given.
+
+7. [One Critical Question]
+- Ask one powerful and practical question the founder must answer before building.
+- After the question, add a short 2–3 line suggested approach or possible solution.
+- Keep it simple and realistic.
+
+8. [Hidden Insight]
+- Share one subtle or strategic insight that most founders may miss.
+- Keep it concise (1–2 lines).
+- It should feel intelligent but easy to understand.
+
+Be honest but encouraging.
+Do not discourage the founder.
+Keep everything beginner-friendly.
+`;
+
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }]
+            })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.error?.message || `API Error: ${response.status}`);
+        }
+
+        const data = await response.json();
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated.";
+    }
+
+    async function callGeminiChat(idea, question, language, apiKey) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${apiKey}`;
+        
+        const prompt = `
+You are a friendly and practical startup mentor.
+You previously analyzed this startup idea:
+"${idea}"
+
+The founder has a follow-up question:
+"${question}"
+
+Response Language: "${language}"
+
+Instructions:
+- Answer only the founder’s latest question.
+- Do not restate previous sections unless necessary.
+- Stay aligned with your earlier analysis.
+- Keep the response concise (max 150 words).
+- Be practical, supportive, and clear.
+- If Response Language is "Auto", detect the language of the question and reply in the same language.
+`;
+
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }]
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(`API Error: ${response.status}`);
+        }
+
+        const data = await response.json();
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || "I couldn't generate an answer.";
+    }
+
+    function renderOutput(text) {
+        output.textContent = text;
+        output.classList.add('visible');
+        
+        // Scroll to output
+        output.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function appendChatMessage(sender, text) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `chat-message ${sender}`;
+        
+        // Simple markdown-ish formatting for AI response
+        if (sender === 'ai') {
+            // Bold
+            text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        }
+        
+        msgDiv.innerHTML = text;
+        chatHistory.appendChild(msgDiv);
+        chatHistory.scrollTop = chatHistory.scrollHeight;
+    }
+
+    function handleError(err) {
+        console.error(err);
+        let msg = err.message;
+        
+        if (msg.includes('400') || msg.includes('403') || msg.includes('API key')) {
+            msg = "Invalid API Key. Please check your key settings.";
+            apiKeyContainer.style.display = 'block';
+            if (!ENV_API_KEY) apiKeyInput.focus();
+        } else if (msg.includes('Failed to fetch')) {
+            msg = "Network error. Please check your internet connection.";
+        }
+
+        showError(msg);
+    }
+
+    function showError(msg) {
+        if (!msg) {
+            errorMsg.style.display = 'none';
+        } else {
+            errorMsg.textContent = msg;
+            errorMsg.style.display = 'block';
+        }
+    }
+
+    // Run init
+    init();
+</script>
+
+</body>
+</html>
